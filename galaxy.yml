@@ -1,0 +1,42 @@
+---
+namespace: kiksen
+name: netbox
+version: 0.1.0
+readme: README.md
+authors:
+  - Christian Knoblauch
+description: Reads switch data from NetBox and writes it to Cisco IOS-XE switches with the roles of kiksen.netconf
+license:
+  - MIT
+license_file: LICENSE
+tags:
+  - netbox
+  - networking
+  - cisco
+  - netconf
+# kiksen.netconf is not listed here as long as it is only installable from git;
+# see requirements.yml.
+dependencies:
+  netbox.netbox: ">=3.0.0"
+repository: https://github.com/kiksen/ansible-collection-netbox
+documentation: https://github.com/kiksen/ansible-collection-netbox#readme
+homepage: https://github.com/kiksen/ansible-collection-netbox
+issues: https://github.com/kiksen/ansible-collection-netbox/issues
+build_ignore:
+  - .git*
+  - .ansible
+  - .claude
+  - .venv
+  - .ruff_cache
+  - .pytest_cache
+  - .ansible-lint
+  - .python-version
+  - ansible.cfg
+  - pyproject.toml
+  - requirements.yml
+  - uv.lock
+  - log
+  - examples
+  - inventory
+  - tests
+  - "*.tar.gz"

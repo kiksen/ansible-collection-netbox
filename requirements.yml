@@ -1,0 +1,6 @@
+---
+collections:
+  - name: https://github.com/kiksen/ansible-collection-netconf.git
+    type: git
+    version: main
+  - name: netbox.netbox
