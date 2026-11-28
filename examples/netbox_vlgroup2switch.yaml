@@ -3,12 +3,12 @@
 # NetBox is only read. The VLAN list of the switch is REPLACED: every VLAN that is not an active
 # member of the group is removed. Look first with check mode (-C), then run without it.
 #
-#   uv run ansible-playbook -i inventory/netbox_switch.py examples/netbox_vlgroup2switch.yaml -C
-#   uv run ansible-playbook -i inventory/netbox_switch.py examples/netbox_vlgroup2switch.yaml
+#   uv run ansible-playbook -i inventory/netbox_nb_inventory.yml examples/netbox_vlgroup2switch.yaml -C
+#   uv run ansible-playbook -i inventory/netbox_nb_inventory.yml examples/netbox_vlgroup2switch.yaml
 #
 # Environment: NETBOX_ENDPOINT, NETBOX_TOKEN (read-only).
 - name: Write a NetBox VLAN group to the switch
-  hosts: switch
+  hosts: switches
   gather_facts: false
 
   tasks:

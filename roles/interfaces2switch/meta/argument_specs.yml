@@ -8,6 +8,8 @@ argument_specs:
         port-channel), the LAG members, the access ports and the trunk ports.
       - Ports without a NetBox mode and without a LAG are left alone, except disabled ones, which are
         shut down. Management and stack ports and virtual interfaces are ignored.
+      - If the device is a member of a NetBox virtual chassis, the interfaces of all members are read (virtual_chassis_id),
+        because device=<name> only returns one member. The role fails if a member returns no interface.
       - Port-channels are never removed; the playbook netbox2remove_channel.yaml does that.
     options:
       interfaces2switch_device:

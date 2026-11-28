@@ -1,19 +1,6 @@
 ---
 - name: Read the interfaces of the device from NetBox
-  ansible.builtin.set_fact:
-    interfaces2switch_interfaces: >-
-      {{ query('netbox.netbox.nb_lookup', 'interfaces',
-              api_filter='device=' ~ interfaces2switch_device
-                ~ (' last_updated__gte=' ~ interfaces2switch_since if interfaces2switch_age_filter else ''),
-              api_endpoint=lookup('ansible.builtin.env', 'NETBOX_ENDPOINT'),
-              token=lookup('ansible.builtin.env', 'NETBOX_TOKEN'))
-        | map(attribute='value') | list }}
-  vars:
-    # null or 0 switches the age filter off: all interfaces are read.
-    interfaces2switch_age_filter: "{{ interfaces2switch_max_age_seconds is not none and interfaces2switch_max_age_seconds | int > 0 }}"
-    interfaces2switch_since: >-
-      {{ '%Y-%m-%dT%H:%M:%SZ' | strftime(now(utc=true).timestamp() | int - interfaces2switch_max_age_seconds | int, utc=true)
-        if interfaces2switch_age_filter else '' }}
+  ansible.builtin.include_tasks: read_interfaces.yml
 
 - name: Sort the interfaces by role
   ansible.builtin.set_fact:

@@ -1,0 +1,61 @@
+---
+# Reads ALL interfaces of the device into interfaces2switch_interfaces. A device in a NetBox virtual
+# chassis (stack) only returns its own interfaces with device=<name>, so the whole chassis is read
+# with virtual_chassis_id instead.
+- name: Read the NetBox device
+  ansible.builtin.set_fact:
+    interfaces2switch_nb_devices: >-
+      {{ query('netbox.netbox.nb_lookup', 'devices',
+              api_filter='name=' ~ interfaces2switch_device,
+              api_endpoint=lookup('ansible.builtin.env', 'NETBOX_ENDPOINT'),
+              token=lookup('ansible.builtin.env', 'NETBOX_TOKEN'))
+        | map(attribute='value') | list }}
+
+- name: Check that the NetBox device is unique
+  ansible.builtin.assert:
+    that: interfaces2switch_nb_devices | length == 1
+    fail_msg: "Expected one NetBox device named {{ interfaces2switch_device }}, got {{ interfaces2switch_nb_devices | length }}"
+    quiet: true
+
+- name: Find the virtual chassis members
+  ansible.builtin.set_fact:
+    interfaces2switch_chassis_id: "{{ (interfaces2switch_nb_devices[0].virtual_chassis or {}).id | default(none) }}"
+    interfaces2switch_chassis_members: >-
+      {{ query('netbox.netbox.nb_lookup', 'devices',
+              api_filter='virtual_chassis_id=' ~ interfaces2switch_nb_devices[0].virtual_chassis.id,
+              api_endpoint=lookup('ansible.builtin.env', 'NETBOX_ENDPOINT'),
+              token=lookup('ansible.builtin.env', 'NETBOX_TOKEN'))
+        | map(attribute='value.name') | sort | list
+        if interfaces2switch_nb_devices[0].virtual_chassis else [] }}
+
+- name: Read the interfaces of the device or of the whole virtual chassis from NetBox
+  ansible.builtin.set_fact:
+    interfaces2switch_interfaces: >-
+      {{ query('netbox.netbox.nb_lookup', 'interfaces',
+              api_filter=interfaces2switch_scope ~ interfaces2switch_age_part,
+              api_endpoint=lookup('ansible.builtin.env', 'NETBOX_ENDPOINT'),
+              token=lookup('ansible.builtin.env', 'NETBOX_TOKEN'))
+        | map(attribute='value') | list }}
+  vars:
+    interfaces2switch_scope: >-
+      {{ 'virtual_chassis_id=' ~ interfaces2switch_chassis_id if interfaces2switch_chassis_id is not none
+        else 'device=' ~ interfaces2switch_device }}
+    # null or 0 switches the age filter off: all interfaces are read.
+    interfaces2switch_age_filter: "{{ interfaces2switch_max_age_seconds is not none and interfaces2switch_max_age_seconds | int > 0 }}"
+    interfaces2switch_age_part: >-
+      {{ ' last_updated__gte=' ~ ('%Y-%m-%dT%H:%M:%SZ' | strftime(now(utc=true).timestamp() | int - interfaces2switch_max_age_seconds | int, utc=true))
+        if interfaces2switch_age_filter else '' }}
+
+# A partial read must never go unnoticed: with a chassis every member needs interfaces
+# (not checked with the age filter, where an untouched member may return nothing).
+- name: Check the interfaces read from NetBox
+  ansible.builtin.assert:
+    that:
+      - interfaces2switch_interfaces | map(attribute='name') | list | length
+        == interfaces2switch_interfaces | map(attribute='name') | unique | list | length
+      - interfaces2switch_chassis_id is none or interfaces2switch_max_age_seconds | default(0, true) | int > 0
+        or interfaces2switch_chassis_members | difference(interfaces2switch_interfaces | map(attribute='device.name') | unique | list) | length == 0
+    fail_msg: >-
+      NetBox interfaces of {{ interfaces2switch_device }} are not unique or a virtual chassis member
+      returned no interface (members: {{ interfaces2switch_chassis_members | join(', ') }}).
+    quiet: true

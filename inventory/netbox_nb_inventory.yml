@@ -1,0 +1,15 @@
+---
+# NetBox dynamic inventory (plugin netbox.netbox.nb_inventory), replaces inventory/netbox_switch.py.
+# Environment: NETBOX_API (NetBox base URL) and NETBOX_TOKEN (read-only is enough).
+# The host is the NetBox device; ansible_host comes from its primary IP.
+# Connection settings are in inventory/group_vars/switches.yml.
+plugin: netbox.netbox.nb_inventory
+validate_certs: true
+# Change the device here. For a stack (virtual chassis) use the name of any member.
+device_query_filters:
+  - name: homidomi
+# All selected devices are put in the group switches, which the playbooks use.
+groups:
+  switches: "true"
+compose:
+  netbox_device: name

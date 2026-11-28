@@ -36,6 +36,8 @@ build_ignore:
   - requirements.yml
   - uv.lock
   - log
+  - dist
+  - .github
   - examples
   - inventory
   - tests

@@ -2,9 +2,10 @@
 # Read the interfaces of one device from NetBox and write them to the switch with the NETCONF roles.
 # The work is done by the role kiksen.netbox.interfaces2switch (see its argument_specs.yml).
 #
-#   uv run ansible-playbook -i inventory/netbox_switch.py examples/netbox2netconf.yaml
+#   uv run ansible-playbook -i inventory/netbox_nb_inventory.yml examples/netbox2netconf.yaml
 #
-# Environment: NETBOX_ENDPOINT, NETBOX_TOKEN (read-only), optional NETBOX_DEVICE (default homidomi).
+# Environment: NETBOX_ENDPOINT, NETBOX_TOKEN (read-only) and NETBOX_API (same URL as NETBOX_ENDPOINT,
+# for the inventory plugin). The device is set in inventory/netbox_nb_inventory.yml.
 # Port-channels are never removed here; use netbox2remove_channel.yaml for that.
 - name: Write NetBox interfaces to the switch
   hosts: switches

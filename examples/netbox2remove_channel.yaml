@@ -3,11 +3,11 @@
 # separate playbook. Look first with check mode (-C): the switch has no candidate datastore, so
 # netconf_config writes nothing and reports changed for every channel it would remove.
 #
-#   uv run ansible-playbook -i inventory/netbox_switch.py examples/netbox2remove_channel.yaml -C
-#   uv run ansible-playbook -i inventory/netbox_switch.py examples/netbox2remove_channel.yaml
+#   uv run ansible-playbook -i inventory/netbox_nb_inventory.yml examples/netbox2remove_channel.yaml -C
+#   uv run ansible-playbook -i inventory/netbox_nb_inventory.yml examples/netbox2remove_channel.yaml
 #
 # Environment: NETBOX_ENDPOINT, NETBOX_TOKEN (read-only). NetBox is only read.
-# All LAGs of the device are read (no age filter). Role kiksen.netconf.port_channel_remove strips the
+# All LAGs of the device (of the whole virtual chassis for a stack) are read, no age filter. Role kiksen.netconf.port_channel_remove strips the
 # channel-group from the members of a removed channel first, then removes the channel.
 # Afterwards run netbox2netconf.yaml to write the members of the remaining LAGs.
 - name: Remove port-channels that are not in NetBox
@@ -15,14 +15,17 @@
   gather_facts: false
 
   tasks:
-    - name: Read the names of all LAGs of the device from NetBox
+    - name: Read all interfaces of the device or of its whole virtual chassis from NetBox
+      ansible.builtin.include_role:
+        name: kiksen.netbox.interfaces2switch
+        tasks_from: read_interfaces.yml
+      vars:
+        interfaces2switch_device: "{{ netbox_device }}"
+        interfaces2switch_max_age_seconds: null
+
+    - name: Get the names of all LAGs
       ansible.builtin.set_fact:
-        nb_lag_names: >-
-          {{ query('netbox.netbox.nb_lookup', 'interfaces',
-                  api_filter='device=' ~ netbox_device ~ ' type=lag',
-                  api_endpoint=lookup('ansible.builtin.env', 'NETBOX_ENDPOINT'),
-                  token=lookup('ansible.builtin.env', 'NETBOX_TOKEN'))
-            | map(attribute='value.name') | list }}
+        nb_lag_names: "{{ interfaces2switch_interfaces | selectattr('type.value', 'eq', 'lag') | map(attribute='name') | list }}"
 
     - name: Stop if NetBox returned no LAG at all
       ansible.builtin.assert:

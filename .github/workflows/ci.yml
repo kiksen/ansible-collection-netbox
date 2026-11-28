@@ -1,0 +1,21 @@
+---
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync
+      - name: Install the collection kiksen.netconf
+        run: uv run ansible-galaxy collection install git+https://github.com/kiksen/ansible-collection-netconf.git
+      - run: uv run ruff check
+      - run: uv run pytest
+      - run: uv run ansible-lint
+      - name: Build the collection
+        run: uv run ansible-galaxy collection build --output-path dist .
