@@ -3,7 +3,7 @@ argument_specs:
   main:
     short_description: Write the interfaces of a NetBox device to the switch
     description:
-      - This role is meant as an IaC way to deploy the interface configuration of netbox to a real 
+      - This role is meant as an IaC way to deploy the interface configuration of netbox to a real
         switch. The interface configuration is opinionated, but chan be changed easily.
       - NetBox is only read (environment NETBOX_ENDPOINT and NETBOX_TOKEN). On the switch the QoS
         policy-map is written first, then the LAGs (type lag, Port-channelN, as trunk or access
