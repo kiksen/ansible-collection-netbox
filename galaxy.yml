@@ -1,14 +1,13 @@
 ---
 namespace: kiksen
 name: netbox
-version: 0.1.3
+version: 0.1.4
 readme: README.md
 authors:
   - Christian Knoblauch
 description: Reads switch data from NetBox and writes it to Cisco IOS-XE switches with the roles of kiksen.netconf
 license:
   - MIT
-license_file: LICENSE
 tags:
   - netbox
   - networking
