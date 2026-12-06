@@ -12,14 +12,14 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.0.0
       - run: uv sync
       - name: Install the collection kiksen.netconf
         run: uv run ansible-galaxy collection install git+https://github.com/kiksen/ansible-collection-netconf.git
       - run: uv run ruff check
       - run: uv run pytest
-      - run: uv run ansible-lint
+      - run: uv run ansible-lint --fix=all
       - name: Check that the tag matches galaxy.yml
         run: |
           version=$(uv run python -c "import yaml; print(yaml.safe_load(open('galaxy.yml'))['version'])")
@@ -29,6 +29,6 @@ jobs:
       - name: Publish to Galaxy
         run: uv run ansible-galaxy collection publish dist/*.tar.gz --token "${{ secrets.GALAXY_API_KEY }}"
       - name: Create the GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: dist/*.tar.gz

@@ -1,0 +1,16 @@
+---
+# Included twice by netbox2netconf.yaml (before and after the members); not a playbook.
+- name: Write the LAG interfaces
+  ansible.builtin.include_role:
+    name: kiksen.netconf.port_channel
+  vars:
+    port_channel_interface: "{{ item.interface }}"
+    port_channel_description: "{{ item.description | default(item.interface, true) }}"
+    port_channel_mode: "{{ 'access' if item.mode == 'access' else 'trunk' }}"
+    port_channel_access_vlan: "{{ item.untagged_vlan if item.mode == 'access' else none }}"
+    port_channel_allowed_vlans: "{{ none if item.mode == 'access' else item.tagged_vlans_string }}"
+    port_channel_native_vlan: "{{ none if item.mode == 'access' else item.untagged_vlan }}"
+    port_channel_enabled: "{{ item.enabled }}"
+  loop: "{{ nb_lags }}"
+  loop_control:
+    label: "{{ item.interface }}"

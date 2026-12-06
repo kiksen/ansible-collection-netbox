@@ -1,0 +1,22 @@
+---
+- name: Read the interfaces of the device from NetBox
+  ansible.builtin.include_tasks: read_interfaces.yml
+
+# One filter does the parsing; no regex in Jinja.
+- name: Build the interface facts
+  ansible.builtin.set_fact:
+    interface_facts_all: "{{ interface_facts_interfaces | kiksen.netbox.interface_facts(interface_facts_ignored_types) }}"
+
+- name: Group the interface facts by kind
+  ansible.builtin.set_fact:
+    interface_facts_access: "{{ interface_facts_all | selectattr('kind', 'eq', 'access') | list }}"
+    interface_facts_trunk: "{{ interface_facts_all | selectattr('kind', 'eq', 'trunk') | list }}"
+    interface_facts_member: "{{ interface_facts_all | selectattr('kind', 'eq', 'member') | list }}"
+    interface_facts_channel: "{{ interface_facts_all | selectattr('kind', 'eq', 'channel') | list }}"
+    interface_facts_unconfigured: "{{ interface_facts_all | selectattr('kind', 'eq', 'unconfigured') | list }}"
+
+# Channels sorted by number (Port-channel2 before Port-channel10); the names are derived from them.
+- name: Sort the port-channels and build their name list
+  ansible.builtin.set_fact:
+    interface_facts_channel: "{{ interface_facts_channel | sort(attribute='channel_group') }}"
+    interface_facts_channel_names: "{{ interface_facts_channel | sort(attribute='channel_group') | map(attribute='interface') | list }}"

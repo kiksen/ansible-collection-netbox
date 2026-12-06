@@ -1,21 +1,113 @@
 ---
-# Read the interfaces of one device from NetBox and write them to the switch with the NETCONF roles.
-# The work is done by the role kiksen.netbox.interfaces2switch (see its argument_specs.yml).
+# Read the interfaces of one device from NetBox and write them to the switch with the NETCONF roles
+# of kiksen.netconf. NetBox is only read.
 #
 #   uv run ansible-playbook -i inventory/netbox_nb_inventory.yml examples/netbox2netconf.yaml
 #
+# Order: QoS policy-map, LAGs, LAG members, LAGs again, access ports, trunk ports, shutdown of unused ports.
+# Ports without a NetBox mode and without a LAG are left alone, except disabled ones, which are shut
+# down. Management and stack ports and virtual interfaces are ignored. Port-channels are never
+# removed here; use netbox2remove_channel.yaml for that.
+#
 # Environment: NETBOX_ENDPOINT, NETBOX_TOKEN (read-only) and NETBOX_API (same URL as NETBOX_ENDPOINT,
 # for the inventory plugin). The device is set in inventory/netbox_nb_inventory.yml.
-# Port-channels are never removed here; use netbox2remove_channel.yaml for that.
 - name: Write NetBox interfaces to the switch
   hosts: switches
   gather_facts: false
 
+  vars:
+    # LACP mode written for all LAG members.
+    member_mode: active
+    # Only interfaces changed in the last N seconds are read from NetBox; null or 0 reads all.
+    max_age_seconds: null
+
   tasks:
-    - name: Write the interfaces of the NetBox device
+    - name: Read the interfaces of the NetBox device
       ansible.builtin.include_role:
-        name: kiksen.netbox.interfaces2switch
+        name: kiksen.netbox.interface_facts
       vars:
-        interfaces2switch_device: "{{ netbox_device }}"
-        # Only interfaces changed in the last N seconds are read from NetBox; null or 0 reads all.
-        interfaces2switch_max_age_seconds: null
+        interface_facts_device: "{{ netbox_device }}"
+        interface_facts_max_age_seconds: "{{ max_age_seconds }}"
+
+    - name: Select what is written
+      ansible.builtin.set_fact:
+        nb_lags: "{{ interface_facts_channel | selectattr('mode') | list }}"
+        nb_lags_without_mode: "{{ interface_facts_channel | rejectattr('mode') | map(attribute='interface') | list }}"
+        nb_unused_ports: "{{ interface_facts_unconfigured | rejectattr('enabled') | list }}"
+
+    - name: Check the NetBox data before anything is written
+      ansible.builtin.assert:
+        that:
+          - interface_facts_access | rejectattr('untagged_vlan') | list | length == 0
+          - interface_facts_trunk | selectattr('mode', 'eq', 'tagged') | selectattr('tagged_vlans', 'equalto', []) | list | length == 0
+          - nb_lags | selectattr('mode', 'eq', 'tagged') | selectattr('tagged_vlans', 'equalto', []) | list | length == 0
+          - nb_lags | selectattr('mode', 'eq', 'access') | rejectattr('untagged_vlan') | list | length == 0
+        fail_msg: >-
+          NetBox data is incomplete: access ports and access LAGs need an untagged VLAN,
+          tagged ports and tagged LAGs need tagged VLANs.
+        quiet: true
+
+    - name: Report LAGs without a mode that are skipped
+      ansible.builtin.debug:
+        msg: "{{ nb_lags_without_mode | join(', ') }} have no 802.1Q mode in NetBox and are skipped"
+      when: nb_lags_without_mode | length > 0
+
+    - name: Write the QoS policy-map referenced by the ports
+      ansible.builtin.include_role:
+        name: kiksen.netconf.qos_policy_map
+
+    # The LAGs are written twice: before the members they only exist as interfaces; the switch stores
+    # some port-channel settings (standalone-disable-config) only when the channel has members.
+    - name: Create the LAG interfaces
+      ansible.builtin.include_tasks: write_lags.yaml
+
+    - name: Write the LAG members
+      ansible.builtin.include_role:
+        name: kiksen.netconf.port_channel_member
+      vars:
+        port_channel_member_interface: "{{ item.interface }}"
+        port_channel_member_number: "{{ item.channel_group }}"
+        port_channel_member_mode: "{{ member_mode }}"
+        port_channel_member_description: "{{ item.description | default(item.interface, true) }}"
+        port_channel_member_enabled: "{{ item.enabled }}"
+      loop: "{{ interface_facts_member }}"
+      loop_control:
+        label: "{{ item.interface }}"
+
+    - name: Write the LAG interfaces again now that they have members
+      ansible.builtin.include_tasks: write_lags.yaml
+      when: interface_facts_member | length > 0
+
+    - name: Write the access ports
+      ansible.builtin.include_role:
+        name: kiksen.netconf.port_access
+      vars:
+        port_access_interface: "{{ item.interface }}"
+        port_access_vlan: "{{ item.untagged_vlan }}"
+        port_access_description: "{{ item.description | default(item.interface, true) }}"
+        port_access_enabled: "{{ item.enabled }}"
+      loop: "{{ interface_facts_access }}"
+      loop_control:
+        label: "{{ item.interface }}"
+
+    - name: Write the trunk ports
+      ansible.builtin.include_role:
+        name: kiksen.netconf.port_trunk
+      vars:
+        port_trunk_interface: "{{ item.interface }}"
+        port_trunk_description: "{{ item.description | default(item.interface, true) }}"
+        port_trunk_allowed_vlans: "{{ item.tagged_vlans_string }}"
+        port_trunk_native_vlan: "{{ item.untagged_vlan }}"
+        port_trunk_enabled: "{{ item.enabled }}"
+      loop: "{{ interface_facts_trunk }}"
+      loop_control:
+        label: "{{ item.interface }}"
+
+    - name: Shut down disabled ports without a mode
+      ansible.builtin.include_role:
+        name: kiksen.netconf.port_shutdown
+      vars:
+        port_shutdown_interface: "{{ item.interface }}"
+      loop: "{{ nb_unused_ports }}"
+      loop_control:
+        label: "{{ item.interface }}"

@@ -1,0 +1,53 @@
+---
+# Read the interfaces of one device from NetBox and show them grouped by kind. Nothing is written.
+#
+#   uv run ansible-playbook -i inventory/netbox_nb_inventory.yml examples/interface_facts.yaml
+#
+# Environment: NETBOX_ENDPOINT, NETBOX_TOKEN (read-only). The device is set in inventory/netbox_nb_inventory.yml.
+# Counterpart of kiksen.netconf.port_facts, which reads the same kinds from the switch.
+- name: Show the NetBox interfaces of a device by kind
+  hosts: switches
+  gather_facts: false
+
+  tasks:
+    - name: Read the interfaces from NetBox
+      ansible.builtin.include_role:
+        name: kiksen.netbox.interface_facts
+      vars:
+        interface_facts_device: "{{ netbox_device }}"
+
+    - name: Show the interfaces by kind
+      ansible.builtin.debug:
+        msg:
+          access: "{{ interface_facts_access | map(attribute='interface') | list }}"
+          trunk: "{{ interface_facts_trunk | map(attribute='interface') | list }}"
+          member: "{{ interface_facts_member | map(attribute='interface') | list }}"
+          channel: "{{ interface_facts_channel_names }}"
+          unconfigured: "{{ interface_facts_unconfigured | map(attribute='interface') | list }}"
+
+    - name: Show the port-channels with their VLANs
+      ansible.builtin.debug:
+        msg:
+          - "{{ item.interface }} ({{ item.mode }}): {{ item.tagged_vlans_string }}, native {{ item.untagged_vlan }}"
+          - "{{ item }}"
+
+      loop: "{{ interface_facts_trunk }}"
+      when:
+        - item.untagged_vlan == 444
+        - item.description.startswith("AccessPoint")
+      loop_control:
+        label: "{{ item.interface }}"
+
+    - name: Show the port-channels that are not in NetBox
+      ansible.builtin.debug:
+        msg: "{{  interface_facts_channel_names }}"
+
+
+    # Unwanted channels: on the switch but not in NetBox (see netbox2remove_channel.yaml to remove them).
+    # - name: Read the port-channels of the switch
+    #   ansible.builtin.include_role:
+    #     name: kiksen.netconf.port_facts
+
+    # - name: Show the port-channels that are not in NetBox
+    #   ansible.builtin.debug:
+    #     msg: "{{ port_facts_channel_names | difference(interface_facts_channel_names) }}"

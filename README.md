@@ -16,8 +16,10 @@ The controller needs `pynetbox`, `ncclient` and `lxml`. Environment: `NETBOX_END
 
 | Role | Purpose |
 | --- | --- |
-| `kiksen.netbox.interfaces2switch` | Writes LAGs, LAG members, access and trunk ports of a NetBox device to the switch |
+| `kiksen.netbox.interface_facts` | Reads the interfaces of a NetBox device and returns them by kind (access, trunk, member, channel, unconfigured), like `kiksen.netconf.port_facts` does for the switch |
 | `kiksen.netbox.vlgroup2switch` | Writes the active VLANs of a NetBox VLAN group to the switch (replaces the VLAN list) |
+
+`examples/netbox2netconf.yaml` writes the interfaces to the switch: it calls `interface_facts` and then the roles of `kiksen.netconf`.
 
 A device in a NetBox virtual chassis (stack) is read with all members, so every port of the stack is written. Parameters of every role are in its `meta/argument_specs.yml`.
 

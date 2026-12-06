@@ -38,6 +38,7 @@ build_ignore:
   - dist
   - .github
   - examples
+  - scripts
   - inventory
   - tests
   - "*.tar.gz"

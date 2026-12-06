@@ -1,9 +1,9 @@
 ---
 galaxy_info:
-  role_name: interfaces2switch
+  role_name: interface_facts
   namespace: kiksen
   author: Christian Knoblauch
-  description: Reads the interfaces of a NetBox device and writes them to the switch with the NETCONF roles
+  description: Reads the interfaces of a NetBox device and returns them grouped by kind
   license: MIT
   min_ansible_version: "2.20"
   platforms:

@@ -1,0 +1,5 @@
+---
+# Required: interface_facts_device (NetBox device name).
+# Environment: NETBOX_ENDPOINT, NETBOX_TOKEN (read-only).
+interface_facts_ignored_types: [lag, virtual]
+interface_facts_max_age_seconds: null

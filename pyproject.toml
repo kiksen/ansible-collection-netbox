@@ -19,10 +19,17 @@ dependencies = [
 [dependency-groups]
 dev = [
     "ansible-lint>=26.11.1",
+    "mypy>=2.4.1",
     "pytest>=9.2.0",
     "ruff>=0.17.6",
+    "types-pyyaml>=6.0.12.20261206",
 ]
 
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["plugins/filter"]
+
+[[tool.mypy.overrides]]
+module = ["ansible.*"]
+ignore_missing_imports = true

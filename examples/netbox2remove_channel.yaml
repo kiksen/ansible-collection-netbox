@@ -17,15 +17,15 @@
   tasks:
     - name: Read all interfaces of the device or of its whole virtual chassis from NetBox
       ansible.builtin.include_role:
-        name: kiksen.netbox.interfaces2switch
+        name: kiksen.netbox.interface_facts
         tasks_from: read_interfaces.yml
       vars:
-        interfaces2switch_device: "{{ netbox_device }}"
-        interfaces2switch_max_age_seconds: null
+        interface_facts_device: "{{ netbox_device }}"
+        interface_facts_max_age_seconds: null
 
     - name: Get the names of all LAGs
       ansible.builtin.set_fact:
-        nb_lag_names: "{{ interfaces2switch_interfaces | selectattr('type.value', 'eq', 'lag') | map(attribute='name') | list }}"
+        nb_lag_names: "{{ interface_facts_interfaces | selectattr('type.value', 'eq', 'lag') | map(attribute='name') | list }}"
 
     - name: Stop if NetBox returned no LAG at all
       ansible.builtin.assert:
