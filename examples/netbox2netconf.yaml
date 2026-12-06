@@ -20,7 +20,6 @@
     member_mode: active
     # Only interfaces changed in the last N seconds are read from NetBox; null or 0 reads all.
     max_age_seconds:
-
   tasks:
     - name: Read the interfaces of the NetBox device
       ansible.builtin.include_role:

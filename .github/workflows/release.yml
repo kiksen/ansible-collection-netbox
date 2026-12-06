@@ -9,6 +9,8 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      ANSIBLE_LOG_PATH: /tmp/ansible.log
     permissions:
       contents: write
     steps:
@@ -19,7 +21,7 @@ jobs:
         run: uv run ansible-galaxy collection install git+https://github.com/kiksen/ansible-collection-netconf.git
       - run: uv run ruff check
       - run: uv run pytest
-      - run: uv run ansible-lint --fix=all
+      - run: uv run ansible-lint
       - name: Check that the tag matches galaxy.yml
         run: |
           version=$(uv run python -c "import yaml; print(yaml.safe_load(open('galaxy.yml'))['version'])")
