@@ -42,7 +42,6 @@
       ansible.builtin.debug:
         msg: "{{  interface_facts_channel_names }}"
 
-
     # Unwanted channels: on the switch but not in NetBox (see netbox2remove_channel.yaml to remove them).
     # - name: Read the port-channels of the switch
     #   ansible.builtin.include_role:

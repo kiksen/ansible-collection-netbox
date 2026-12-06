@@ -21,7 +21,7 @@
         tasks_from: read_interfaces.yml
       vars:
         interface_facts_device: "{{ netbox_device }}"
-        interface_facts_max_age_seconds: null
+        interface_facts_max_age_seconds:
 
     - name: Get the names of all LAGs
       ansible.builtin.set_fact:

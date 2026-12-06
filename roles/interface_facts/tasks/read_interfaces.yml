@@ -51,10 +51,9 @@
 - name: Check the interfaces read from NetBox
   ansible.builtin.assert:
     that:
-      - interface_facts_interfaces | map(attribute='name') | list | length
-        == interface_facts_interfaces | map(attribute='name') | unique | list | length
-      - interface_facts_chassis_id is none or interface_facts_max_age_seconds | default(0, true) | int > 0
-        or interface_facts_chassis_members | difference(interface_facts_interfaces | map(attribute='device.name') | unique | list) | length == 0
+      - interface_facts_interfaces | map(attribute='name') | list | length == interface_facts_interfaces | map(attribute='name') | unique | list | length
+      - interface_facts_chassis_id is none or interface_facts_max_age_seconds | default(0, true) | int > 0 or interface_facts_chassis_members |
+        difference(interface_facts_interfaces | map(attribute='device.name') | unique | list) | length == 0
     fail_msg: >-
       NetBox interfaces of {{ interface_facts_device }} are not unique or a virtual chassis member
       returned no interface (members: {{ interface_facts_chassis_members | join(', ') }}).

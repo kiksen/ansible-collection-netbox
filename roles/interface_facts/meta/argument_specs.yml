@@ -9,9 +9,11 @@ argument_specs:
       - "interface_facts_access (list of dict): entries of kind access."
       - "interface_facts_trunk (list of dict): entries of kind trunk."
       - "interface_facts_member (list of dict): entries of kind member (port-channel members)."
-      - "interface_facts_channel (list of dict): entries of kind channel (Port-channel interfaces), sorted by channel number. Full entries, use it to see what NetBox wants."
+      - "interface_facts_channel (list of dict): entries of kind channel (Port-channel interfaces), sorted by channel number. Full entries, use it to see what NetBox
+        wants."
       - "interface_facts_unconfigured (list of dict): entries of kind unconfigured (no mode, no LAG)."
-      - "interface_facts_channel_names (list of str): names of all port-channels, e.g. Port-channel1, Port-channel2, sorted by number. Compare with the channels of the switch to find unwanted ones."
+      - "interface_facts_channel_names (list of str): names of all port-channels, e.g. Port-channel1, Port-channel2, sorted by number. Compare with the channels of
+        the switch to find unwanted ones."
       - "interface_facts_interfaces (list of dict): the raw NetBox interfaces (internal, unfiltered)."
       - >-
         Interfaces that are skipped: management-only ports, types in interface_facts_ignored_types, stack ports
@@ -52,5 +54,5 @@ argument_specs:
       interface_facts_max_age_seconds:
         type: int
         required: false
-        default: null
+        default:
         description: Only interfaces changed in the last N seconds are read from NetBox; null or 0 reads all.
