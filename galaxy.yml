@@ -37,6 +37,7 @@ build_ignore:
   - log
   - dist
   - .github
+  - AGENTS.md
   - examples
   - scripts
   - inventory
